@@ -345,23 +345,43 @@ export async function buatAkunOlehRT(i: {
     return gagal("Gagal membuat akun: " + (msg || "kesalahan server."));
   }
 
-  // Pastikan profil residents memakai peran & status terverifikasi dari Pak RT
-  const { error: upErr } = await admin
+  // Trigger handle_new_user() otomatis membuat baris di public.residents.
+  // Update lewat sesi Ketua RT (c.sb) agar tetap jalan meski service_role belum diberi GRANT INSERT.
+  const { data: updated, error: upErr } = await c.sb
     .from("residents")
-    .upsert(
-      {
-        id: created.user.id,
-        nama,
-        blok_rumah: blok,
-        no_wa: waClean || null,
-        peran,
-        terverifikasi: true,
-      },
-      { onConflict: "id" }
-    );
+    .update({
+      nama,
+      blok_rumah: blok,
+      no_wa: waClean || null,
+      peran,
+      terverifikasi: true,
+    })
+    .eq("id", created.user.id)
+    .select("id");
 
-  if (upErr) {
-    return gagal("Akun Auth dibuat tetapi profil warga gagal disimpan: " + upErr.message);
+  if (upErr || !updated?.length) {
+    // Fallback jika baris belum terbentuk oleh trigger
+    const { error: adminErr } = await admin
+      .from("residents")
+      .upsert(
+        {
+          id: created.user.id,
+          nama,
+          blok_rumah: blok,
+          no_wa: waClean || null,
+          peran,
+          terverifikasi: true,
+        },
+        { onConflict: "id" }
+      );
+
+    if (adminErr) {
+      return gagal(
+        "Akun Auth dibuat tetapi profil warga gagal disimpan: " +
+          (upErr?.message ?? adminErr.message) +
+          ". Jalankan: grant select, insert, update, delete on table public.residents to service_role; di SQL Editor Supabase."
+      );
+    }
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://jagagang.id";

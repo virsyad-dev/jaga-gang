@@ -6,6 +6,14 @@
 -- Indeks untuk mempercepat daftar akun & verifikasi di Panel Ketua RT
 create index if not exists residents_peran_verif_idx on public.residents (peran, terverifikasi, created_at desc);
 
+-- Pastikan service_role (SUPABASE_SERVICE_ROLE_KEY / Secret Key) punya hak penuh pada tabel aplikasi
+grant select, insert, update, delete on table
+  public.residents,
+  public.patrol_schedules,
+  public.vacant_houses,
+  public.environment_logs
+to service_role;
+
 -- Pastikan Ketua RT tetap tidak bisa menghapus dirinya sendiri lewat API biasa
 -- dan akun baru dari Supabase Auth tetap berstatus default 'warga'.
 -- Pembuatan akun resmi dilakukan melalui Server Action (SUPABASE_SERVICE_ROLE_KEY)
