@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient, getAdminConfigStatus } from "@/lib/supabase/admin";
 import { digits, hariMalamIni, waLink, fmtJam } from "@/lib/format";
 import type { Hasil, Kategori, Peran, Status } from "@/lib/types";
 
@@ -321,7 +321,8 @@ export async function buatAkunOlehRT(i: {
   const admin = createAdminClient();
   if (!admin) {
     return gagal(
-      "SUPABASE_SERVICE_ROLE_KEY belum diatur di environment server (.env.local / Vercel). Tambahkan agar Pak RT bisa membuat akun."
+      getAdminConfigStatus().reason ??
+        "SUPABASE_SERVICE_ROLE_KEY belum diatur di environment server (.env.local / Vercel)."
     );
   }
 
@@ -432,7 +433,9 @@ export async function resetPasswordOlehRT(id: string, newPassword: string): Prom
 
   const admin = createAdminClient();
   if (!admin) {
-    return gagal("SUPABASE_SERVICE_ROLE_KEY belum diatur di server.");
+    return gagal(
+      getAdminConfigStatus().reason ?? "SUPABASE_SERVICE_ROLE_KEY belum diatur di server."
+    );
   }
   const { error } = await admin.auth.admin.updateUserById(id, { password: newPassword });
   if (error) return gagal("Gagal mereset kata sandi: " + error.message);
@@ -447,7 +450,9 @@ export async function hapusAkunOlehRT(id: string): Promise<Hasil> {
 
   const admin = createAdminClient();
   if (!admin) {
-    return gagal("SUPABASE_SERVICE_ROLE_KEY belum diatur di server.");
+    return gagal(
+      getAdminConfigStatus().reason ?? "SUPABASE_SERVICE_ROLE_KEY belum diatur di server."
+    );
   }
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) return gagal("Gagal menghapus akun: " + error.message);

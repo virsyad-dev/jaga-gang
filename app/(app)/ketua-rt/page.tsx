@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCtx } from "@/lib/session";
+import { getAdminConfigStatus } from "@/lib/supabase/admin";
 import { PanelKetuaRT } from "@/components/PanelKetuaRT";
 import { HARI } from "@/lib/format";
 import type { EnvLog, Jadwal, Resident, Rumah } from "@/lib/types";
@@ -11,9 +12,8 @@ export default async function KetuaRTPage() {
   // Hanya Ketua RT yang boleh membuka dashboard ini.
   if (me.peran !== "ketua_rt") redirect("/");
 
-  const adminReady = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+  const adminStatus = getAdminConfigStatus();
+  const adminReady = adminStatus.ready;
 
   const [utilRes, otherRes, resRes, jRes, rhRes] = await Promise.all([
     sb
@@ -43,6 +43,7 @@ export default async function KetuaRTPage() {
     <PanelKetuaRT
       meId={me.id}
       adminReady={adminReady}
+      adminReason={adminStatus.reason}
       utilLogs={(utilRes.data ?? []) as EnvLog[]}
       otherLogs={(otherRes.data ?? []) as EnvLog[]}
       residents={(resRes.data ?? []) as Resident[]}
